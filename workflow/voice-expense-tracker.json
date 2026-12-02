@@ -1,0 +1,164 @@
+{
+  "name": "Voice Expense Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [112, 80],
+      "id": "a84ec368-5366-4ce9-b1d4-5d41e206882d",
+      "name": "Telegram Trigger",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [240, -160],
+      "id": "d5ea546e-d41a-41d6-bc96-96bf6afa962f",
+      "name": "Get a file",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-transcribe",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-transcribe"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [304, 80],
+      "id": "6846da28-b181-424c-8442-adc1b59ec437",
+      "name": "Transcribe a recording",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Extract transaction details from the following voice transcription.\n\nTranscription:\n{{ $('Transcribe a recording').item.json.content.parts[0].audioTranscription.text }}\n\nReturn valid JSON only, with no Markdown or extra explanation, using this exact structure:\n{\n  \"transaction_type\": \"\",\n  \"amount\": null,\n  \"currency\": \"\",\n  \"category\": \"\",\n  \"bank\": \"\",\n  \"description\": \"\",\n  \"date\": \"\"\n}\n\nRules:\n- Set transaction_type to \"expense\" for money spent, or \"income\" for money received.\n- Extract the actual amount as a number, without currency symbols.\n- Use \"ETB\" for Ethiopian birr.\n- Identify the transaction category from the transcription, such as Food, Transport, Education, or Shopping.\n- Extract the bank name if mentioned. Normalize \"Ethiopian Commercial Bank\" to \"Commercial Bank of Ethiopia\" only if that identification is clear.\n- Write a short description of the transaction.\n- Use a date only if one is explicitly mentioned; otherwise return an empty string.\n- If the amount is not stated, return null.\n- If any other field is unknown, return an empty string.\n- Never copy example values instead of extracting details from the actual transcription."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [416, -112],
+      "id": "3bfbc549-027b-4039-b96d-c93594963878",
+      "name": "Message a model",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_SHEET_NAME"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toISO() }}",
+            "Transaction Date": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text).date }}",
+            "Amount": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text).amount }}",
+            "Currency": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text).currency }}",
+            "Bank": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text).bank }}",
+            "Reason": "={{ JSON.parse($('Message a model').item.json.content.parts[0].text).description }}",
+            "Original Amharic Text": "={{ $('Transcribe a recording').item.json.content.parts[0].audioTranscription.text }}",
+            "Telegram User ID": "={{ $('Telegram Trigger').item.json.message.from.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {"id":"Timestamp","displayName":"Timestamp","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Transaction Date","displayName":"Transaction Date","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Amount","displayName":"Amount","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Currency","displayName":"Currency","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Bank","displayName":"Bank","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Reason","displayName":"Reason","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Original Amharic Text","displayName":"Original Amharic Text","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Telegram User ID","displayName":"Telegram User ID","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"content","displayName":"content","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"finishReason","displayName":"finishReason","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"index","displayName":"index","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [800, -112],
+      "id": "a1f44250-d2fb-416d-945c-2670abad7f5a",
+      "name": "Append row in sheet",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ '✅ Transaction saved!\\n\\nAmount: ' + JSON.parse($('Message a model').item.json.content.parts[0].text).amount + ' ' + JSON.parse($('Message a model').item.json.content.parts[0].text).currency + '\\nCategory: ' + JSON.parse($('Message a model').item.json.content.parts[0].text).category + '\\nBank: ' + JSON.parse($('Message a model').item.json.content.parts[0].text).bank + '\\nReason: ' + JSON.parse($('Message a model').item.json.content.parts[0].text).description }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [816, 80],
+      "id": "3fe77b6b-9afb-456c-a167-2f0095c83505",
+      "name": "Send a text message",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nreturn items.map((item) => {\n  let transaction;\n\n  // 1. Parse Gemini's JSON response\n  try {\n    const raw = item.json.content.parts[0].text;\n    transaction = JSON.parse(raw);\n  } catch (error) {\n    throw new Error(\n      \"Invalid AI response: could not parse transaction JSON. Nothing was saved.\"\n    );\n  }\n\n  // 2. Validate the transaction type\n  const validTypes = [\"expense\", \"income\", \"transfer\"];\n\n  if (!validTypes.includes(\n    String(transaction.transaction_type).toLowerCase()\n  )) {\n    throw new Error(\n      \"Invalid transaction type. Nothing was saved.\"\n    );\n  }\n\n  transaction.transaction_type =\n    String(transaction.transaction_type).toLowerCase();\n\n  // 3. Validate the amount\n  const amount = Number(transaction.amount);\n\n  if (!Number.isFinite(amount) || amount <= 0) {\n    throw new Error(\n      \"Invalid transaction amount. Nothing was saved.\"\n    );\n  }\n\n  transaction.amount = amount;\n\n  // 4. Validate required text fields\n  const requiredFields = [\n    \"currency\",\n    \"category\",\n    \"description\"\n  ];\n\n  for (const field of requiredFields) {\n    if (\n      typeof transaction[field] !== \"string\" ||\n      transaction[field].trim() === \"\"\n    ) {\n      throw new Error(\n        `Missing or invalid ${field}. Nothing was saved.`\n      );\n    }\n\n    transaction[field] = transaction[field].trim();\n  }\n\n  // 5. Return the validated transaction\n  return {\n    json: {\n      ...transaction,\n      validation_status: \"valid\"\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [528, 112],
+      "id": "bd77f828-ffc8-4df6-83ca-a61946700934",
+      "name": "Code in JavaScript",
+      "retryOnFail": true
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {"main":[[{"node":"Get a file","type":"main","index":0}]]},
+    "Get a file": {"main":[[{"node":"Transcribe a recording","type":"main","index":0}]]},
+    "Transcribe a recording": {"main":[[{"node":"Message a model","type":"main","index":0}]]},
+    "Message a model": {"main":[[{"node":"Code in JavaScript","type":"main","index":0}]]},
+    "Append row in sheet": {"main":[[{"node":"Send a text message","type":"main","index":0}]]},
+    "Code in JavaScript": {"main":[[{"node":"Append row in sheet","type":"main","index":0}]]}
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  }
+}
