@@ -4,6 +4,22 @@ An AI-assisted expense-tracking workflow that lets a user send a Telegram voice 
 
 The workflow connects **Telegram**, **Google Gemini**, **n8n**, and **Google Sheets** to turn a voice note into a structured transaction record.
 
+## Workflow overview
+
+![n8n workflow overview](screenshots/workflow-overview.jpg)
+
+## Live interaction example
+
+A user sends a voice message and receives a transaction confirmation from the Telegram bot.
+
+![Telegram voice-message demonstration](screenshots/telegram-demo.jpg)
+
+## Recorded results
+
+The spreadsheet screenshot is redacted for privacy. Real transaction records and user identifiers should never be exposed in a public portfolio.
+
+![Redacted Google Sheets results](screenshots/google-sheets-results-redacted.jpg)
+
 ## How it works
 
 1. A user sends a voice message to the Telegram bot.
@@ -13,6 +29,8 @@ The workflow connects **Telegram**, **Google Gemini**, **n8n**, and **Google She
 5. A JavaScript Code node validates and normalizes the extracted data.
 6. Google Sheets appends a transaction row.
 7. Telegram sends a confirmation message.
+
+See [the node-by-node workflow explanation](docs/workflow-explanation.md) for the role of each node.
 
 ## Extracted transaction fields
 
@@ -43,8 +61,13 @@ telegram-ai-expense-tracker/
 ├── README.md
 ├── workflow/
 │   └── voice-expense-tracker.json
-└── docs/
-    └── architecture.md
+├── docs/
+│   ├── architecture.md
+│   └── workflow-explanation.md
+└── screenshots/
+    ├── workflow-overview.jpg
+    ├── telegram-demo.jpg
+    └── google-sheets-results-redacted.jpg
 ```
 
 ## Setup overview
