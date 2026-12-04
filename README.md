@@ -16,9 +16,9 @@ A user sends a voice message and receives a transaction confirmation from the Te
 
 ## Recorded results
 
-The spreadsheet screenshot is redacted for privacy. Real transaction records and user identifiers should never be exposed in a public portfolio.
+The screenshot keeps the transaction rows visible while hiding the Telegram user ID and internal raw model output.
 
-![Redacted Google Sheets results](screenshots/google-sheets-results-redacted.jpg)
+![Google Sheets transaction results](screenshots/google-sheets-results.png)
 
 ## How it works
 
@@ -67,7 +67,7 @@ telegram-ai-expense-tracker/
 └── screenshots/
     ├── workflow-overview.jpg
     ├── telegram-demo.jpg
-    └── google-sheets-results-redacted.jpg
+    └── google-sheets-results.png
 ```
 
 ## Setup overview
